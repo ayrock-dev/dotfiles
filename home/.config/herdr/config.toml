@@ -37,10 +37,16 @@ command = "annotate.capture"
 description = "Annotate selected terminal text"
 
 [[keys.command]]
-key = "prefix+shift+a"
+key = "prefix+ctrl+v"
 type = "plugin_action"
-command = "annotate.copy-context"
-description = "Copy annotations as agent context"
+command = "annotate.paste-archive"
+description = "Paste annotations into agent prompt and archive"
+
+[[keys.command]]
+key = "prefix+ctrl+s"
+type = "plugin_action"
+command = "annotate.send-archive"
+description = "Send annotations to agent and archive"
 
 [[keys.command]]
 key = "prefix+m"
