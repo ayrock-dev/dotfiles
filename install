@@ -10,8 +10,9 @@ if ! is_macos; then
         echo "Installing zsh..."
         sudo apt update && sudo apt install -y zsh
         [[ ! -f ~/.zshrc ]] && touch ~/.zshrc
+        echo "zsh is installed."
     else
-        echo "zsh is already installed"
+        echo "zsh is already installed."
     fi
     if [[ $SHELL != "$(which zsh)" ]]; then
         echo "Setting zsh as default shell..."
@@ -19,7 +20,7 @@ if ! is_macos; then
         echo "Please log out and log back in for the shell change to take effect."
         exit 1
     else
-        echo "zsh is already the default shell"
+        echo "zsh is the default shell."
     fi
 fi
 
@@ -39,8 +40,10 @@ if ! command_exists brew; then
     SHELLENV_LINE='eval "$('${BREW_PREFIX}'/bin/brew shellenv)"'
     grep -qF "$BREW_PREFIX" ~/.zprofile || echo "$SHELLENV_LINE" >> ~/.zprofile
     eval "$($BREW_PREFIX/bin/brew shellenv)"
+
+    echo "Homebrew is installed."
 else
-    echo "Homebrew is already installed"
+    echo "Homebrew is already installed."
 fi
 
 # Brewfile
@@ -50,8 +53,46 @@ if [[ -f "Brewfile" ]]; then
         brew trust plannotator/tap >/dev/null
     fi
     brew bundle
+    echo "Brew packages installed."
 else
     echo "Brewfile not found. Skipping package installation."
+fi
+
+if is_macos; then
+    if [[ -d /Applications/Rex.app || -d "$HOME/Applications/Rex.app" ]]; then
+        echo "Rex is already installed."
+    else
+        rex_macos_version=$(sw_vers -productVersion)
+        if [[ "${rex_macos_version%%.*}" -lt 15 ]]; then
+            echo "Rex requires macOS 15 or later. Skipping Rex installation."
+        else
+            echo "Installing Rex..."
+            (
+                rex_temp_dir=$(mktemp -d)
+                rex_mounted=false
+                cleanup_rex_install() {
+                    if [[ "$rex_mounted" == true ]]; then
+                        hdiutil detach "$rex_temp_dir/mount" || return
+                    fi
+                    rm -rf "$rex_temp_dir"
+                }
+                trap cleanup_rex_install EXIT
+
+                curl -fL --silent --show-error \
+                    https://blob.superlogical.com/download/rex-app/stable/latest.dmg \
+                    -o "$rex_temp_dir/Rex.dmg"
+                hdiutil attach -readonly -nobrowse \
+                    -mountpoint "$rex_temp_dir/mount" "$rex_temp_dir/Rex.dmg"
+                rex_mounted=true
+                ditto "$rex_temp_dir/mount/Rex.app" "$rex_temp_dir/Rex.app"
+                hdiutil detach "$rex_temp_dir/mount"
+                rex_mounted=false
+                mv "$rex_temp_dir/Rex.app" /Applications/Rex.app
+            )
+        fi
+    fi
+else
+    echo "Skipping Rex installation."
 fi
 
 # Stow
@@ -68,19 +109,21 @@ if command_exists herdr; then
         echo "Syncing herdr plugin: $plugin_source"
         herdr plugin install "$plugin_source" --yes
     done < ./home/.config/herdr/plugins.txt
-    if herdr status server >/dev/null 2>&1; then
+    if herdr status server --json | jq -e '.running == true' >/dev/null; then
         herdr server reload-config >/dev/null
     fi
+    echo "herdr pi setup complete."
 else
-    echo "herdr not found; skipping herdr integration setup"
+    echo "herdr not found. Skipping herdr setup."
 fi
 
 # Volta
 if ! command_exists volta; then
     echo "Installing Volta..."
     curl https://get.volta.sh | bash
+    echo "Volta installed."
 else
-    echo "Volta is already installed"
+    echo "Volta is already installed."
 fi
 
 export VOLTA_HOME="$HOME/.volta"
@@ -90,23 +133,27 @@ export PATH="$VOLTA_HOME/bin:$PATH"
 if ! command_exists node; then
     echo "Installing node..."
     volta install node
+    echo "Node installed."
 fi
 
 # pnpm
 if ! command_exists pnpm; then
     echo "Installing pnpm..."
     volta install pnpm
+    echo "pnpm installed."
 fi
 
 # Pi agent workspace dev tooling (typecheck/lint for TS extensions)
 if command_exists npm && [[ -f "$HOME/.pi/package.json" ]]; then
     echo "Installing pi agent workspace dependencies..."
     (cd "$HOME/.pi" && npm install)
+    echo "pi agent workspace dependencies installed."
 fi
 
 # Pi packages declared in ~/.pi/agent/settings.json
 if command_exists pi; then
     echo "Installing pi packages..."
     pi update --extensions
+    echo "pi packages installed."
 fi
 
