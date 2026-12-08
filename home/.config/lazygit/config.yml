@@ -5,7 +5,7 @@ os:
 git:
   diffRenderers:
     - colorArg: always
-      command: hunk pager
+      command: hunk pager --theme terminal
   log:
     showGraph: always
 notARepository: skip
