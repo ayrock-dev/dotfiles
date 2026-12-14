@@ -150,6 +150,13 @@ if command_exists npm && [[ -f "$HOME/.pi/package.json" ]]; then
     echo "pi agent workspace dependencies installed."
 fi
 
+# Pi config generated from ~/.pi/agent/{settings,mcp}.{base,<profile>,local}.json
+if [[ -n "${DOTFILES_PROFILE:-}" ]]; then
+    ./pi-config
+else
+    echo "DOTFILES_PROFILE is not set. Skipping Pi config generation. Set it to 'personal' or 'work' in ~/.secrets, then run ./pi-config."
+fi
+
 # Pi packages declared in ~/.pi/agent/settings.json
 if command_exists pi; then
     echo "Installing pi packages..."

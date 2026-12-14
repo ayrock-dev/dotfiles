@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "exa": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "exa-mcp-server"
+      ],
+      "env": {
+        "EXA_API_KEY": "${EXA_API_KEY}"
+      }
+    },
+    "rive": {
+      "url": "http://127.0.0.1:9791/mcp"
+    }
+  }
+}

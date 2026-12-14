@@ -1,0 +1,10 @@
+{
+  "theme": "system",
+  "defaultThinkingLevel": "high",
+  "packages": [
+    "npm:pi-skill-toggle",
+    "npm:@normful/pi-auto-name"
+  ],
+  "editorPaddingX": 1,
+  "hideThinkingBlock": false
+}

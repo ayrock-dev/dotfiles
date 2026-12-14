@@ -1,0 +1,40 @@
+#!/bin/bash
+set -euo pipefail
+
+profile="${1:-${DOTFILES_PROFILE:-}}"
+case "$profile" in
+    personal | work) ;;
+    *)
+        echo "pi-config: unknown profile '${profile}'. Pass 'personal' or 'work', or set DOTFILES_PROFILE in ~/.secrets. No Pi config was changed." >&2
+        exit 1
+        ;;
+esac
+
+agent_dir="$(cd "$(dirname "$0")" && pwd)/home/.pi/agent"
+
+layers_for() {
+    local layer
+    for layer in base "$profile" local; do
+        if [[ -f "$agent_dir/$1.$layer.json" ]]; then
+            echo "$agent_dir/$1.$layer.json"
+        fi
+    done
+}
+
+write_merged() {
+    local name="$1" runtime="$2" target="$agent_dir/$1.json" tmp
+    local layers=()
+    while IFS= read -r layer; do layers+=("$layer"); done < <(layers_for "$name")
+    tmp="$(mktemp "$agent_dir/.$name.json.XXXXXX")"
+    jq -s --argjson runtime "$runtime" 'reduce .[] as $layer ({}; . * $layer) | $runtime * .' "${layers[@]}" >"$tmp"
+    mv "$tmp" "$target"
+    echo "pi-config: wrote $target from: ${layers[*]##*/}"
+}
+
+settings_runtime='{}'
+if [[ -f "$agent_dir/settings.json" ]]; then
+    settings_runtime="$(jq '{lastChangelogVersion, extensionChangelogVersions} | with_entries(select(.value != null))' "$agent_dir/settings.json")"
+fi
+
+write_merged settings "$settings_runtime"
+write_merged mcp '{}'

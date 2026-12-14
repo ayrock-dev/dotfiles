@@ -39,7 +39,16 @@ and tool options.
 
 ## Configuration Management
 
-Configuration is checked into git in this directory.
+`agent/settings.json` and `agent/mcp.json` are generated and untracked. `../../pi-config` merges these layers in order (later wins), selecting the profile from `DOTFILES_PROFILE` (`personal` or `work`, set in `~/.secrets`) or its first argument:
+
+| Layer | Tracked | Purpose |
+|---|---|---|
+| `agent/{settings,mcp}.base.json` | yes | Shared by every machine |
+| `agent/{settings,mcp}.personal.json` | yes | Personal-only models and MCP servers |
+| `agent/{settings,mcp}.work.json` | yes | Work models (Cloudflare AI Gateway) |
+| `agent/{settings,mcp}.local.json` | no | Machine-only config, such as work MCP servers |
+
+`./install` runs `pi-config` when `DOTFILES_PROFILE` is set. Changes Pi saves to the generated files, such as Ctrl+S model defaults or `/mcp` toggles, are overwritten on the next run; copy them into a layer to keep them. `lastChangelogVersion` and `extensionChangelogVersions` are preserved.
 
 Pi runtime files are ignored, such as:
 
