@@ -11,8 +11,8 @@ Spin up a **background agent** to do the research, so you keep working while it 
 Before spawning, check `RESEARCH_SUBAGENT`:
 
 - If `RESEARCH_SUBAGENT=1`, you are already the delegated researcher. **Do not spawn any agent, tab, or pane.** Perform the research and write the report directly.
-- If `HERDR_ENV` is not `1`, there is no herdr session to spawn into. Do the research inline.
-- Otherwise, delegate to exactly one background agent. Follow *Start and coordinate an agent* in the `herdr` skill — a new labelled tab in the current workspace — and pass `--env RESEARCH_SUBAGENT=1` when creating it. Explicitly tell that agent not to delegate or spawn subagents.
+- If `REX_BLOCK` is unset, there is no Rex session to spawn into. Do the research inline.
+- Otherwise, delegate to exactly one background agent. Follow the `rex` skill — a new labelled tab in the current session (`rex window new LABEL --focus=false`) — and pass `--env RESEARCH_SUBAGENT=1` when creating it. Explicitly tell that agent not to delegate or spawn subagents.
 
 Never create a second research agent as a retry. If the delegated agent stalls or fails, stop/close it and complete the research in the original pane.
 

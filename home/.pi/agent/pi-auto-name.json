@@ -1,5 +1,8 @@
 {
   "namingModel": "openai-codex/gpt-6-luna",
+  "reRenameEveryNTurns": 10,
+  "sessionNameMaxLength": 28,
+  "namingInstructions": "Override the SESSION word count: SESSION must be 2-4 words and at most 28 characters, because it is displayed as a Rex tab label. Lead with the specific entity, not a generic verb.",
   "surfaces": {
     "renameHerdrPane": false,
     "renameHerdrTab": false,

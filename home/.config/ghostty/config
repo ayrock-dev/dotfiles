@@ -40,6 +40,6 @@ window-padding-y = 0
 
 mouse-scroll-multiplier = 0.4
 
-# unbind native ghostty splits; prefer herdr panes
+# unbind native ghostty splits
 keybind = super+d=unbind
 keybind = super+shift+d=unbind

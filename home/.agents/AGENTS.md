@@ -94,9 +94,9 @@
 
 ## Sub-Agents
 
-- pi has no native sub-agent or task tool; a sub-agent is a real second agent process in a herdr tab, driven via the `herdr` CLI. See the `herdr` skill
-- Gate every fan-out on `HERDR_ENV=1`, and fall back to doing the work inline when it is unset
-- Default to a new labelled tab in the current workspace, not a split pane; run dev servers and test watchers there too
+- pi has no native sub-agent or task tool; a sub-agent is a real second agent process in a Rex tab, driven via the `rex` CLI. See the `rex` skill
+- Gate every fan-out on `REX_BLOCK` being set, and fall back to doing the work inline when it is unset
+- Default to a new labelled tab in the current session, not a split pane; run dev servers and test watchers there too
 - Create the tab with `--env <SKILL>_SUBAGENT=1`; a child that sees its own guard variable set works inline and never delegates further
 - Children share no context with the caller: put the complete brief in the prompt, including anything the caller alone can see
 - Never spawn a second agent to retry a failed one; close it and finish the work yourself
