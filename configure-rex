@@ -1,0 +1,26 @@
+#!/bin/bash
+set -euo pipefail
+
+theme="$(cd "$(dirname "$0")" && pwd)/home/.config/rex/themes/dotfiles-dark"
+
+rex_bin="$(command -v rex || echo "$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex")"
+if [[ ! -x "$rex_bin" ]]; then
+    echo "configure-rex: Rex CLI not found on PATH or at '$rex_bin'. Open Rex once to install it, then run ./configure-rex. No Rex settings were changed." >&2
+    exit 1
+fi
+
+client="$("$rex_bin" --autostart=false client ls --json 2>/dev/null | jq -r --argjson uid "$(id -u)" \
+    'first(.clients[] | select(.info.kind == "app" and .principal.transport == "unix" and .principal.uid == $uid) | .client_id) // empty' || true)"
+if [[ -z "$client" ]]; then
+    echo "configure-rex: Rex app is not running, so its settings cannot be applied. Open Rex, then run ./configure-rex. No Rex settings were changed." >&2
+    exit 1
+fi
+
+apply() { "$rex_bin" -C "$client" "do" "$@" >/dev/null; }
+
+echo "Configuring Rex..."
+apply client.theme.import path="$theme"
+apply client.setting.terminal.typography.font value="Berkeley Mono"
+apply client.setting.terminal.typography.size value=15
+apply client.setting.terminal.advanced_fonts.fallback_fonts value="Symbols Nerd Font Mono"
+echo "Rex configured."

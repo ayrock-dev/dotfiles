@@ -98,23 +98,9 @@ fi
 # Stow
 stow -R -v -t ~ -d ./home .
 
-# Herdr (terminal workspace manager for pi sessions)
-if command_exists herdr; then
-    echo "Installing herdr pi integration..."
-    herdr integration install pi
-    while IFS= read -r plugin_source || [[ -n "$plugin_source" ]]; do
-        plugin_source="${plugin_source%%#*}"
-        plugin_source="${plugin_source//[[:space:]]/}"
-        [[ -z "$plugin_source" ]] && continue
-        echo "Syncing herdr plugin: $plugin_source"
-        herdr plugin install "$plugin_source" --yes
-    done < ./home/.config/herdr/plugins.txt
-    if herdr status server --json | jq -e '.running == true' >/dev/null; then
-        herdr server reload-config >/dev/null
-    fi
-    echo "herdr pi setup complete."
-else
-    echo "herdr not found. Skipping herdr setup."
+# Rex settings (needs the Rex app running)
+if is_macos; then
+    ./configure-rex || true
 fi
 
 # Volta
