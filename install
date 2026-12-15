@@ -49,9 +49,6 @@ fi
 # Brewfile
 if [[ -f "Brewfile" ]]; then
     echo "Installing packages from Brewfile..."
-    if brew help trust >/dev/null 2>&1; then
-        brew trust plannotator/tap >/dev/null
-    fi
     brew bundle
     echo "Brew packages installed."
 else
