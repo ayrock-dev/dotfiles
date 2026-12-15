@@ -1,0 +1,10 @@
+{
+  "defaultProvider": "cloudflare-ai-gateway",
+  "defaultModel": "claude-opus-5-5",
+  "enabledModels": [
+    "cloudflare-ai-gateway/claude-opus-5-5:high",
+    "cloudflare-ai-gateway/claude-sonnet-5-5:max",
+    "cloudflare-ai-gateway/claude-fable-5-2:high",
+    "cloudflare-ai-gateway/claude-fable-5-2:low"
+  ]
+}
