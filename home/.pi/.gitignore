@@ -6,9 +6,13 @@ agent/*
 !agent/settings.base.json
 !agent/settings.personal.json
 !agent/settings.work.json
+!agent/settings.json.keep
 !agent/mcp.base.json
 !agent/mcp.personal.json
-!agent/pi-auto-name.json
+!agent/mcp.work.json
+!agent/pi-auto-name.base.json
+!agent/pi-auto-name.personal.json
+!agent/pi-auto-name.work.json
 !agent/skills/
 !agent/skills/**
 !agent/extensions/

@@ -1,0 +1,116 @@
+#!/bin/bash
+set -euo pipefail
+
+profile="${1:-${DOTFILES_PROFILE:-}}"
+case "$profile" in
+    personal | work) ;;
+    *)
+        echo "layer-config: unknown profile '${profile}'. Pass 'personal' or 'work', or set DOTFILES_PROFILE in ~/.secrets. No config was changed." >&2
+        exit 1
+        ;;
+esac
+
+repo="$(cd "$(dirname "$0")" && pwd)"
+layer_re='^(.+)\.(base|personal|work|local)(\.[a-z0-9]+)?$'
+tmps=()
+trap 'rm -f ${tmps[@]+"${tmps[@]}"}' EXIT
+
+fail() {
+    echo "layer-config: $*. No config was changed." >&2
+    exit 1
+}
+
+rel() { echo "${1#"$repo/"}"; }
+
+format_of() {
+    case "$1" in
+        .json) echo json ;;
+        .yaml | .yml) echo yaml ;;
+        .toml) echo toml ;;
+        .ini) echo ini ;;
+        "" | .conf) echo lines ;;
+        *) return 1 ;;
+    esac
+}
+
+merge() {
+    local format="$1"
+    shift
+    case "$format" in
+        json) jq -s 'reduce .[] as $layer ({}; . * $layer)' "$@" ;;
+        lines) awk 1 "$@" ;;
+        *) yq -p "$format" -o "$format" ea '. as $layer ireduce ({}; . * $layer)' "$@" ;;
+    esac
+}
+
+keep_from() {
+    local format="$1" out="$2" keys
+    keys="$(jq -Rn '[inputs | select(length > 0)]' "$out.keep")"
+    case "$format" in
+        json) jq --argjson keys "$keys" 'with_entries(select(.key as $k | $keys | index($k)))' "$out" ;;
+        *) KEYS="$(jq -r 'join(",")' <<<"$keys")" yq -p "$format" -o json -I0 'pick(strenv(KEYS) | split(","))' "$out" ;;
+    esac
+}
+
+overlay() {
+    local format="$1" runtime="$2"
+    case "$format" in
+        json) jq --argjson runtime "$runtime" '$runtime * .' ;;
+        lines) cat ;;
+        *) RUNTIME="$runtime" yq -p "$format" -o "$format" '((strenv(RUNTIME) | from_yaml) | ... style="") * .' ;;
+    esac
+}
+
+bases=()
+while IFS= read -r file; do
+    [[ "$(basename "$file")" =~ $layer_re ]] || continue
+    stem="${BASH_REMATCH[1]}" layer="${BASH_REMATCH[2]}" ext="${BASH_REMATCH[3]}"
+    base="$(dirname "$file")/$stem.base$ext"
+    if [[ "$layer" == base ]]; then
+        bases+=("$file")
+    elif [[ ! -f "$base" ]]; then
+        fail "$(rel "$file") has no base layer. Create $(rel "$base"), or rename the layer to match an existing base"
+    fi
+done < <(find "$repo/home" \( -name .git -o -name node_modules \) -prune -o -type f -print | sort)
+
+outs=()
+for base in ${bases[@]+"${bases[@]}"}; do
+    dir="$(dirname "$base")"
+    [[ "$(basename "$base")" =~ $layer_re ]]
+    stem="${BASH_REMATCH[1]}" ext="${BASH_REMATCH[3]}"
+    out="$dir/$stem$ext"
+
+    format="$(format_of "$ext")" ||
+        fail "$(rel "$base") has unsupported format '$ext'. Supported: .json, .yaml, .yml, .toml, .ini, .conf, or no extension"
+    if [[ "$format" == lines && -f "$out.keep" ]]; then
+        fail "$(rel "$out.keep") keeps keys, but $(rel "$out") is joined line by line and has no keys. Delete the .keep file"
+    fi
+    if git -C "$repo" ls-files --error-unmatch -- "$(rel "$out")" >/dev/null 2>&1; then
+        fail "$(rel "$out") is generated from layers but tracked by git. Run: git rm --cached $(rel "$out")"
+    fi
+    if ! git -C "$repo" check-ignore -q --no-index -- "$(rel "$out")"; then
+        fail "$(rel "$out") is generated from layers but not ignored by git. Add it to a .gitignore"
+    fi
+
+    layers=()
+    for layer in base "$profile" local; do
+        if [[ -f "$dir/$stem.$layer$ext" ]]; then layers+=("$dir/$stem.$layer$ext"); fi
+    done
+
+    runtime='{}'
+    if [[ -f "$out.keep" && -f "$out" ]]; then
+        runtime="$(keep_from "$format" "$out")" || fail "could not read kept keys from $(rel "$out"). Fix or delete it"
+    fi
+
+    tmp="$(mktemp "$dir/.$stem$ext.XXXXXX")"
+    tmps+=("$tmp")
+    merge "$format" "${layers[@]}" | overlay "$format" "$runtime" >"$tmp" ||
+        fail "could not merge $(rel "$out") from: ${layers[*]##*/}. Fix the invalid layer"
+    outs+=("$out|${layers[*]##*/}")
+done
+
+for i in ${outs[@]+"${!outs[@]}"}; do
+    out="${outs[$i]%%|*}"
+    mv "${tmps[$i]}" "$out"
+    echo "layer-config: wrote $(rel "$out") from: ${outs[$i]#*|}"
+done

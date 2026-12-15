@@ -1,2 +1,4 @@
 .DS_Store
 .secrets.example
+.*\.(base|personal|work|local)(\.[a-z0-9]+)?
+.*\.keep

@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "lattice": {
+      "url": "https://api.latticehq.com/mcp"
+    },
+    "asana": {
+      "url": "https://mcp.asana.com/v2/mcp",
+      "oauth": {
+        "clientId": "1214909048586039",
+        "clientSecret": "${ASANA_CLIENT_SECRET}",
+        "callbackUrl": "http://localhost:3334/oauth/callback"
+      }
+    },
+    "hex": {
+      "command": "keysmith",
+      "args": [
+        "mcp-proxy",
+        "--upstream",
+        "https://app.hex.tech/mcp",
+        "--provider",
+        "hex-mcp"
+      ],
+      "env": {
+        "KEYSMITH_CACHE_DIR": "${HOME}/.local/state/keysmith/prd"
+      }
+    }
+  }
+}

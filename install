@@ -92,6 +92,13 @@ else
     echo "Skipping Rex installation."
 fi
 
+# Layered config: merge home/**/NAME.{base,<profile>,local}[.EXT] into NAME[.EXT]
+if [[ -n "${DOTFILES_PROFILE:-}" ]]; then
+    ./layer-config
+else
+    echo "DOTFILES_PROFILE is not set. Skipping layered config. Set it to 'personal' or 'work' in ~/.secrets, then run ./layer-config."
+fi
+
 # Stow
 stow -R -v -t ~ -d ./home .
 
@@ -131,13 +138,6 @@ if command_exists npm && [[ -f "$HOME/.pi/package.json" ]]; then
     echo "Installing pi agent workspace dependencies..."
     (cd "$HOME/.pi" && npm install)
     echo "pi agent workspace dependencies installed."
-fi
-
-# Pi config generated from ~/.pi/agent/{settings,mcp}.{base,<profile>,local}.json
-if [[ -n "${DOTFILES_PROFILE:-}" ]]; then
-    ./pi-config
-else
-    echo "DOTFILES_PROFILE is not set. Skipping Pi config generation. Set it to 'personal' or 'work' in ~/.secrets, then run ./pi-config."
 fi
 
 # Pi packages declared in ~/.pi/agent/settings.json
